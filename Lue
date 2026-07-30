@@ -1,0 +1,333 @@
+-- Services
+local CoreGui = game:GetService("CoreGui")
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+
+-- Create ScreenGui
+local screenGui = Instance.new("ScreenGui")
+screenGui.Name = "CustomExecutorGUI"
+screenGui.ResetOnSpawn = false
+
+-- Parent to CoreGui or LocalPlayer's PlayerGui
+if RunService:IsStudio() then
+    screenGui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
+else
+    local success, hui = pcall(function() return gethui() end)
+    screenGui.Parent = (success and hui) or CoreGui or Players.LocalPlayer:WaitForChild("PlayerGui")
+end
+
+-- ==========================================
+-- ปุ่มเปิด/ปิด UI (Toggle Button)
+-- ==========================================
+local toggleBtn = Instance.new("TextButton")
+toggleBtn.Name = "ToggleUI"
+toggleBtn.Size = UDim2.new(0, 50, 0, 50)
+toggleBtn.Position = UDim2.new(0, 20, 0.5, -25) -- อยู่ซ้ายมือตรงกลาง
+toggleBtn.BackgroundColor3 = Color3.fromRGB(35, 35, 40)
+toggleBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+toggleBtn.Text = "UI"
+toggleBtn.TextSize = 18
+toggleBtn.Font = Enum.Font.SourceSansBold
+toggleBtn.Active = true
+toggleBtn.Draggable = true -- ลากปุ่มได้
+toggleBtn.Parent = screenGui
+
+local toggleCorner = Instance.new("UICorner")
+toggleCorner.CornerRadius = UDim.new(0, 25) -- ทำให้เป็นวงกลม
+toggleCorner.Parent = toggleBtn
+
+local toggleStroke = Instance.new("UIStroke")
+toggleStroke.Color = Color3.fromRGB(255, 255, 255)
+toggleStroke.Thickness = 2
+toggleStroke.Parent = toggleBtn
+
+-- ==========================================
+-- Main Frame Container
+-- ==========================================
+local mainFrame = Instance.new("Frame")
+mainFrame.Name = "MainFrame"
+mainFrame.Size = UDim2.new(0, 320, 0, 380)
+mainFrame.Position = UDim2.new(0.5, -160, 0.5, -190)
+mainFrame.BackgroundColor3 = Color3.fromRGB(35, 35, 40)
+mainFrame.BorderSizePixel = 0
+mainFrame.Active = true
+mainFrame.Draggable = true
+mainFrame.Parent = screenGui
+
+local mainCorner = Instance.new("UICorner")
+mainCorner.CornerRadius = UDim.new(0, 10)
+mainCorner.Parent = mainFrame
+
+local layout = Instance.new("UIListLayout")
+layout.Parent = mainFrame
+layout.SortOrder = Enum.SortOrder.LayoutOrder
+layout.Padding = UDim.new(0, 8)
+layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+
+local padding = Instance.new("UIPadding")
+padding.PaddingTop = UDim.new(0, 15)
+padding.PaddingBottom = UDim.new(0, 15)
+padding.PaddingLeft = UDim.new(0, 12)
+padding.PaddingRight = UDim.new(0, 12)
+padding.Parent = mainFrame
+
+-- Top Input Box (ช่องวางโค้ด)
+local textBox = Instance.new("TextBox")
+textBox.Name = "CodeInput"
+textBox.Size = UDim2.new(1, 0, 0, 45)
+textBox.BackgroundColor3 = Color3.fromRGB(50, 50, 55)
+textBox.TextColor3 = Color3.fromRGB(255, 255, 255)
+textBox.PlaceholderText = "วางโค้ดที่นี่..."
+textBox.PlaceholderColor3 = Color3.fromRGB(160, 160, 160)
+textBox.Text = ""
+textBox.TextSize = 15
+textBox.Font = Enum.Font.SourceSans
+textBox.ClearTextOnFocus = false
+textBox.TextXAlignment = Enum.TextXAlignment.Left
+textBox.LayoutOrder = 1
+textBox.Parent = mainFrame
+
+local boxCorner = Instance.new("UICorner")
+boxCorner.CornerRadius = UDim.new(0, 8)
+boxCorner.Parent = textBox
+
+-- Helper function สำหรับสร้างปุ่ม
+local function createButton(order, text, color)
+    local btn = Instance.new("TextButton")
+    btn.Size = UDim2.new(1, 0, 0, 45)
+    btn.BackgroundColor3 = color
+    btn.TextColor3 = Color3.fromRGB(255, 255, 255)
+    btn.Text = text
+    btn.TextSize = 16
+    btn.Font = Enum.Font.SourceSansBold
+    btn.LayoutOrder = order
+    btn.Parent = mainFrame
+    
+    local btnCorner = Instance.new("UICorner")
+    btnCorner.CornerRadius = UDim.new(0, 8)
+    btnCorner.Parent = btn
+    
+    return btn
+end
+
+-- สร้างปุ่มตามภาพ
+local btn1 = createButton(2, "1. คัดลอกโค้ด", Color3.fromRGB(0, 122, 255))
+local btn2 = createButton(3, "2. รันโค้ด 1 ครั้ง", Color3.fromRGB(40, 167, 69))
+local btn3 = createButton(4, "3. บันทึกโค้ด", Color3.fromRGB(80, 80, 85))
+local btn4 = createButton(5, "4. ประวัติบันทึก", Color3.fromRGB(138, 43, 226))
+local btn5 = createButton(6, "5. รันรัวๆ: OFF", Color3.fromRGB(220, 53, 69))
+
+-- ==========================================
+-- History Frame (หน้าต่างประวัติ)
+-- ==========================================
+local historyFrame = Instance.new("Frame")
+historyFrame.Name = "HistoryFrame"
+historyFrame.Size = UDim2.new(0, 300, 0, 300)
+historyFrame.Position = UDim2.new(0.5, 170, 0.5, -150)
+historyFrame.BackgroundColor3 = Color3.fromRGB(45, 45, 50)
+historyFrame.Visible = false
+historyFrame.Active = true
+historyFrame.Draggable = true
+historyFrame.Parent = screenGui
+
+local histCorner = Instance.new("UICorner")
+histCorner.CornerRadius = UDim.new(0, 10)
+histCorner.Parent = historyFrame
+
+local histTitle = Instance.new("TextLabel")
+histTitle.Size = UDim2.new(1, -40, 0, 30)
+histTitle.Position = UDim2.new(0, 10, 0, 5)
+histTitle.BackgroundTransparency = 1
+histTitle.Text = "ประวัติโค้ดที่บันทึกไว้"
+histTitle.TextColor3 = Color3.fromRGB(255, 255, 255)
+histTitle.Font = Enum.Font.SourceSansBold
+histTitle.TextSize = 18
+histTitle.Parent = historyFrame
+
+local closeHistBtn = Instance.new("TextButton")
+closeHistBtn.Size = UDim2.new(0, 30, 0, 30)
+closeHistBtn.Position = UDim2.new(1, -35, 0, 5)
+closeHistBtn.BackgroundColor3 = Color3.fromRGB(220, 53, 69)
+closeHistBtn.Text = "X"
+closeHistBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+closeHistBtn.Font = Enum.Font.SourceSansBold
+closeHistBtn.Parent = historyFrame
+
+local closeHistCorner = Instance.new("UICorner")
+closeHistCorner.CornerRadius = UDim.new(0, 5)
+closeHistCorner.Parent = closeHistBtn
+
+local scrollFrame = Instance.new("ScrollingFrame")
+scrollFrame.Size = UDim2.new(1, -20, 1, -50)
+scrollFrame.Position = UDim2.new(0, 10, 0, 40)
+scrollFrame.BackgroundTransparency = 1
+scrollFrame.ScrollBarThickness = 5
+scrollFrame.Parent = historyFrame
+
+local scrollLayout = Instance.new("UIListLayout")
+scrollLayout.Parent = scrollFrame
+scrollLayout.SortOrder = Enum.SortOrder.LayoutOrder
+scrollLayout.Padding = UDim.new(0, 5)
+
+-- ตัวแปรเก็บข้อมูล
+local savedCodes = {}
+local autoRunActive = false
+
+-- ==========================================
+-- ฟังก์ชันการทำงานต่างๆ
+-- ==========================================
+
+-- Toggle เปิด/ปิด UI
+toggleBtn.MouseButton1Click:Connect(function()
+    mainFrame.Visible = not mainFrame.Visible
+    if not mainFrame.Visible then
+        historyFrame.Visible = false -- ซ่อนประวัติด้วยถ้าปิด UI หลัก
+    end
+end)
+
+-- ฟังก์ชันรันโค้ด
+local function runCode(codeStr)
+    if codeStr and codeStr ~= "" then
+        local func, err = loadstring(codeStr)
+        if func then
+            task.spawn(func)
+        else
+            warn("[GUI Error]:", err)
+        end
+    end
+end
+
+-- 1. คัดลอกโค้ด
+btn1.MouseButton1Click:Connect(function()
+    if setclipboard then
+        setclipboard(textBox.Text)
+        btn1.Text = "คัดลอกสำเร็จ!"
+        task.wait(1)
+        btn1.Text = "1. คัดลอกโค้ด"
+    else
+        warn("สภาพแวดล้อมนี้ไม่รองรับการใช้ setclipboard")
+    end
+end)
+
+-- 2. รันโค้ด 1 ครั้ง
+btn2.MouseButton1Click:Connect(function()
+    runCode(textBox.Text)
+end)
+
+-- ฟังก์ชันอัปเดตหน้าประวัติ
+local function updateHistoryUI()
+    -- ลบอันเก่าออกก่อน
+    for _, child in ipairs(scrollFrame:GetChildren()) do
+        if child:IsA("Frame") or child:IsA("TextButton") then
+            child:Destroy()
+        end
+    end
+    
+    -- สร้างรายการใหม่จากประวัติ
+    for i, code in ipairs(savedCodes) do
+        -- สร้าง Container Frame สำหรับแต่ละแถว
+        local itemFrame = Instance.new("Frame")
+        itemFrame.Size = UDim2.new(1, -10, 0, 30)
+        itemFrame.BackgroundTransparency = 1
+        itemFrame.Parent = scrollFrame
+
+        -- ปุ่มสำหรับโหลดโค้ด (ฝั่งซ้าย)
+        local histBtn = Instance.new("TextButton")
+        histBtn.Size = UDim2.new(1, -50, 1, 0) -- เว้นที่ให้ปุ่ม Copy
+        histBtn.BackgroundColor3 = Color3.fromRGB(60, 60, 65)
+        histBtn.TextColor3 = Color3.fromRGB(200, 200, 200)
+        
+        local previewText = string.sub(code, 1, 20)
+        if string.len(code) > 20 then previewText = previewText .. "..." end
+        histBtn.Text = " ["..i.."] "..previewText
+        histBtn.TextXAlignment = Enum.TextXAlignment.Left
+        histBtn.Font = Enum.Font.SourceSans
+        histBtn.TextSize = 14
+        histBtn.Parent = itemFrame
+        
+        local histBtnCorner = Instance.new("UICorner")
+        histBtnCorner.CornerRadius = UDim.new(0, 5)
+        histBtnCorner.Parent = histBtn
+        
+        -- เมื่อคลิก จะโหลดโค้ดเข้าช่อง Input
+        histBtn.MouseButton1Click:Connect(function()
+            textBox.Text = code
+        end)
+
+        -- ปุ่มสำหรับคัดลอกโค้ดโดยเฉพาะ (ฝั่งขวา)
+        local copyBtn = Instance.new("TextButton")
+        copyBtn.Size = UDim2.new(0, 45, 1, 0)
+        copyBtn.Position = UDim2.new(1, -45, 0, 0)
+        copyBtn.BackgroundColor3 = Color3.fromRGB(0, 122, 255)
+        copyBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+        copyBtn.Text = "Copy"
+        copyBtn.Font = Enum.Font.SourceSansBold
+        copyBtn.TextSize = 14
+        copyBtn.Parent = itemFrame
+
+        local copyBtnCorner = Instance.new("UICorner")
+        copyBtnCorner.CornerRadius = UDim.new(0, 5)
+        copyBtnCorner.Parent = copyBtn
+
+        -- เมื่อคลิกที่ปุ่ม Copy
+        copyBtn.MouseButton1Click:Connect(function()
+            if setclipboard then
+                setclipboard(code)
+                copyBtn.Text = "✔️"
+                copyBtn.BackgroundColor3 = Color3.fromRGB(40, 167, 69) -- สีเขียว
+                task.wait(1)
+                copyBtn.Text = "Copy"
+                copyBtn.BackgroundColor3 = Color3.fromRGB(0, 122, 255) -- กลับเป็นสีน้ำเงิน
+            else
+                warn("สภาพแวดล้อมนี้ไม่รองรับการใช้ setclipboard")
+            end
+        end)
+    end
+    
+    -- ปรับขนาด ScrollingFrame ให้เลื่อนได้พอดี
+    scrollFrame.CanvasSize = UDim2.new(0, 0, 0, #savedCodes * 35)
+end
+
+-- 3. บันทึกโค้ด
+btn3.MouseButton1Click:Connect(function()
+    if textBox.Text ~= "" then
+        table.insert(savedCodes, textBox.Text)
+        updateHistoryUI() -- อัปเดต UI ทันที
+        
+        -- เปลี่ยนข้อความปุ่มชั่วคราวเพื่อให้รู้ว่าบันทึกแล้ว
+        local originalText = btn3.Text
+        btn3.Text = "บันทึกสำเร็จ!"
+        btn3.BackgroundColor3 = Color3.fromRGB(40, 167, 69)
+        task.wait(1)
+        btn3.Text = originalText
+        btn3.BackgroundColor3 = Color3.fromRGB(80, 80, 85)
+    end
+end)
+
+-- 4. เปิด/ปิด หน้าต่างประวัติบันทึก
+btn4.MouseButton1Click:Connect(function()
+    historyFrame.Visible = not historyFrame.Visible
+end)
+
+closeHistBtn.MouseButton1Click:Connect(function()
+    historyFrame.Visible = false
+end)
+
+-- 5. รันรัวๆ (Toggle ON/OFF)
+btn5.MouseButton1Click:Connect(function()
+    autoRunActive = not autoRunActive
+    
+    if autoRunActive then
+        btn5.Text = "5. รันรัวๆ: ON"
+        btn5.BackgroundColor3 = Color3.fromRGB(40, 167, 69)
+        task.spawn(function()
+            while autoRunActive do
+                runCode(textBox.Text)
+                task.wait(0.1) -- ความถี่ในการรันซ้ำ (0.1 วินาที)
+            end
+        end)
+    else
+        btn5.Text = "5. รันรัวๆ: OFF"
+        btn5.BackgroundColor3 = Color3.fromRGB(220, 53, 69)
+    end
+end)
